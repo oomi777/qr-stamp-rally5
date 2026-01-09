@@ -1,0 +1,153 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>✈️ 空港スタンプラリー</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      background: #f4f6f8;
+    }
+    #message div {
+      margin: 6px 0;
+    }
+    canvas {
+      border: 2px solid #333;
+      margin-top: 12px;
+      background: #fff;
+    }
+    a {
+      display: inline-block;
+      margin: 4px;
+      padding: 6px 12px;
+      background: #fff;
+      border: 1px solid #333;
+      text-decoration: none;
+      color: #000;
+      border-radius: 4px;
+    }
+    a:hover {
+      background: #e0e0e0;
+    }
+    button {
+      margin-top: 12px;
+      padding: 6px 14px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+<h2>✈️ 空港スタンプラリー</h2>
+
+<div id="message"></div>
+
+<div>
+  <p>🔗 スタンプを集める</p>
+  <a href="?part=1">①</a>
+  <a href="?part=2">②</a>
+  <a href="?part=3">③</a>
+  <a href="?part=4">④</a>
+  <a href="?part=5">⑤</a>
+  <a href="?part=6">⑥</a>
+</div>
+
+<div id="canvas-area"></div>
+
+<button onclick="reset()">🔄 リセット</button>
+
+<script>
+/* ===== 設定 ===== */
+const TOTAL = 6;
+const WIDTH = 300;
+const HEIGHT = 200;
+const PART_W = 100;
+const PART_H = 100;
+
+/* ===== 位置 ===== */
+const positions = {
+  1: [0, 0],
+  2: [100, 0],
+  3: [200, 0],
+  4: [0, 100],
+  5: [100, 100],
+  6: [200, 100]
+};
+
+/* ===== 取得管理 ===== */
+let collected = JSON.parse(localStorage.getItem("collected")) || [];
+
+/* ===== リンク取得 ===== */
+const params = new URLSearchParams(location.search);
+const part = Number(params.get("part"));
+
+if (!Number.isNaN(part)) {
+  if (part < 1 || part > TOTAL) {
+    show("❌ 無効なリンクです");
+  } else if (!collected.includes(part)) {
+    collected.push(part);
+    collected.sort((a, b) => a - b);
+    localStorage.setItem("collected", JSON.stringify(collected));
+    show(`🎁 パーツ${part} をゲット！`);
+  }
+}
+
+show(`📦 現在 ${collected.length} / ${TOTAL} 個`);
+
+drawProgress();
+
+/* ===== メッセージ ===== */
+function show(text) {
+  const div = document.createElement("div");
+  div.textContent = text;
+  document.getElementById("message").appendChild(div);
+}
+
+/* ===== 途中経過描画 ===== */
+function drawProgress() {
+  const img = new Image();
+  img.src = "plane.png";
+
+  img.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = WIDTH;
+    canvas.height = HEIGHT;
+    const ctx = canvas.getContext("2d");
+
+    for (let i = 1; i <= TOTAL; i++) {
+      const [x, y] = positions[i];
+
+      if (collected.includes(i)) {
+        // 取得済み → 画像表示
+        ctx.drawImage(img, x, y, PART_W, PART_H, x, y, PART_W, PART_H);
+      } else {
+        // 未取得 → グレー＋？
+        ctx.fillStyle = "#ccc";
+        ctx.fillRect(x, y, PART_W, PART_H);
+        ctx.strokeRect(x, y, PART_W, PART_H);
+
+        ctx.fillStyle = "#555";
+        ctx.font = "30px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("？", x + PART_W / 2, y + PART_H / 2);
+      }
+    }
+
+    const area = document.getElementById("canvas-area");
+    area.innerHTML = "";
+    area.appendChild(canvas);
+  };
+}
+
+/* ===== リセット ===== */
+function reset() {
+  localStorage.removeItem("collected");
+  location.href = location.pathname;
+}
+</script>
+
+</body>
+</html>
